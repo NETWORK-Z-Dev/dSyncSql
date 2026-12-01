@@ -175,16 +175,16 @@ export default class dSyncSql {
         }
 
         const columnsDefinition = columns
-            .map(col => typeof col === "string" ? col : `${col.name} ${col.type}`)
+            .map(col => typeof col === "string" ? col : `${mysql.escapeId(col.name)} ${col.type}`)
             .join(", ");
 
         const createTableQuery = mysql.format(
             `
-        CREATE TABLE ??
-        (
-            ${columnsDefinition}
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-        `,
+                CREATE TABLE ??
+                (
+                    ${columnsDefinition}
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+            `,
             [table.name]
         );
 
@@ -195,7 +195,7 @@ export default class dSyncSql {
 
     async addMissingColumns(tableName, columns) {
         const alter = columns
-            .map(col => `ADD COLUMN ${col.name} ${col.type}`)
+            .map(col => `ADD COLUMN ${mysql.escapeId(col.name)} ${col.type}`)
             .join(", ");
 
         const query = mysql.format(

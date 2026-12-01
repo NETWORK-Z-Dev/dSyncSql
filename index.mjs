@@ -65,30 +65,6 @@ export default class dSyncSql {
         }
     }
 
-    async queryDatabase(query, params, retryCount = 3) {
-        await this.ready;
-
-        let connection;
-
-        try {
-            connection = await this.pool.getConnection();
-            const [results] = await connection.execute(query, params);
-            return results;
-        } catch (err) {
-            if (err.code === 'ER_LOCK_DEADLOCK' && retryCount > 0) {
-                Logger.warn('deadlock detected, retrying transaction...', retryCount);
-                await new Promise(resolve => setTimeout(resolve, 100));
-                return this.queryDatabase(query, params, retryCount - 1);
-            } else {
-                Logger.error('sql error executing query:');
-                Logger.error(err);
-                throw err;
-            }
-        } finally {
-            if (connection) connection.release();
-        }
-    }
-
     async exportDatabase(outFile) {
         if(!outFile) throw new Error('Output File path is required');
         return await new Promise((resolve, reject) => {
@@ -261,7 +237,7 @@ export default class dSyncSql {
         }
     }
 
-    static async testConnection({ host, username, password, database, port = 3306 }) {
+    static async testConnection({ host, username, password, port = 3306 }) {
         let connection;
 
         try {
@@ -269,15 +245,14 @@ export default class dSyncSql {
                 host,
                 user: username,
                 password,
-                database,
-                port,
+                port: Number(port),
                 connectTimeout: 5000
             });
 
             await connection.query("SELECT 1");
-
             return true;
-        } catch {
+        } catch (err) {
+            Logger.error(err);
             return false;
         } finally {
             await connection?.end();
